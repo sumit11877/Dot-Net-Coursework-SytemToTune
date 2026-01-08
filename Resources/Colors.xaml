@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<?xaml-comp compile="true" ?>
+<ResourceDictionary 
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <!-- Colors -->
+    <Color x:Key="Primary">#0EA5A4</Color>
+    <Color x:Key="Secondary">#F59E0B</Color>
+    <Color x:Key="Tertiary">#06B6D4</Color>
+    <Color x:Key="White">#FFFFFFFF</Color>
+    <Color x:Key="Black">#FF000000</Color>
+    <Color x:Key="LightBackground">#FFFFFFFF</Color>
+    <Color x:Key="DarkBackground">#071127</Color>
+    <Color x:Key="LightSurface">#F7FBFC</Color>
+    <Color x:Key="DarkSurface">#0B1220</Color>
+    <Color x:Key="TextLight">#0F1722</Color>
+    <Color x:Key="TextDark">#E6EEF6</Color>
+    <Color x:Key="Gray100">#E6EEF6</Color>
+    <Color x:Key="Gray200">#CBD5E1</Color>
+    <Color x:Key="Gray300">#94A3B8</Color>
+    <Color x:Key="Gray400">#64748B</Color>
+    <Color x:Key="Gray500">#475569</Color>
+    <Color x:Key="Gray600">#334155</Color>
+    <Color x:Key="Gray900">#0F1722</Color>
+
+    <!-- Brushes -->
+    <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource Primary}"/>
+    <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource Secondary}"/>
+    <SolidColorBrush x:Key="TertiaryBrush" Color="{StaticResource Tertiary}"/>
+    <SolidColorBrush x:Key="WhiteBrush" Color="{StaticResource White}"/>
+    <SolidColorBrush x:Key="BlackBrush" Color="{StaticResource Black}"/>
+    <SolidColorBrush x:Key="BackgroundBrush" Color="{AppThemeBinding Light={StaticResource LightBackground}, Dark={StaticResource DarkBackground}}" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="{AppThemeBinding Light={StaticResource LightSurface}, Dark={StaticResource DarkSurface}}" />
+    <SolidColorBrush x:Key="TextBrush" Color="{AppThemeBinding Light={StaticResource TextLight}, Dark={StaticResource TextDark}}" />
+
+    <!-- Fonts -->
+    <OnPlatform x:Key="RegularFont" x:TypeArguments="x:String">
+        <On Platform="Android" Value="OpenSans-Regular.ttf#OpenSans" />
+        <On Platform="iOS,MacCatalyst" Value="OpenSans-Regular" />
+        <On Platform="Windows" Value="Assets/Fonts/OpenSans-Regular.ttf#OpenSans" />
+    </OnPlatform>
+
+    <OnPlatform x:Key="BoldFont" x:TypeArguments="x:String">
+        <On Platform="Android" Value="OpenSans-Bold.ttf#OpenSans" />
+        <On Platform="iOS,MacCatalyst" Value="OpenSans-Bold" />
+        <On Platform="Windows" Value="Assets/Fonts/OpenSans-Bold.ttf#OpenSans" />
+    </OnPlatform>
+
+</ResourceDictionary>

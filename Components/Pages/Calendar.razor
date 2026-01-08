@@ -1,0 +1,262 @@
+@page "/calendar"
+@using JournalApp.Services
+@using JournalApp.Models
+@inject JournalService JournalService
+@inject NavigationManager Navigation
+
+<PageTitle>Calendar - Journal App</PageTitle>
+
+<div class="calendar-page">
+    <h1>🗓️ Calendar</h1>
+    
+    <div class="calendar-container">
+        <!-- Month/Year Navigation -->
+        <div class="calendar-header">
+            <button class="btn btn-secondary" @onclick="PreviousMonth">
+                ◀ Previous
+            </button>
+            <h2>@currentDate.ToString("MMMM yyyy")</h2>
+            <button class="btn btn-secondary" @onclick="NextMonth">
+                Next ▶
+            </button>
+        </div>
+
+        <!-- Calendar Grid -->
+        <div class="calendar-grid">
+            <!-- Day headers -->
+            <div class="calendar-day-header">Sun</div>
+            <div class="calendar-day-header">Mon</div>
+            <div class="calendar-day-header">Tue</div>
+            <div class="calendar-day-header">Wed</div>
+            <div class="calendar-day-header">Thu</div>
+            <div class="calendar-day-header">Fri</div>
+            <div class="calendar-day-header">Sat</div>
+
+            <!-- Calendar days -->
+            @foreach (var day in calendarDays)
+            {
+                <div class="calendar-day @GetDayClass(day)" @onclick="() => SelectDate(day)">
+                    <div class="day-number">@day.Day</div>
+                    @if (entriesByDate.ContainsKey(day.Date))
+                    {
+                        var entry = entriesByDate[day.Date];
+                        <div class="day-indicator @GetMoodIndicatorClass(entry.PrimaryMoodCategory.ToString())">
+                            <span class="mood-emoji">@GetMoodEmoji(entry.PrimaryMoodCategory.ToString())</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- Selected Date Details -->
+        @if (selectedDate != null)
+        {
+            <div class="selected-date-info">
+                <h3>@selectedDate.Value.ToString("dddd, MMMM dd, yyyy")</h3>
+                
+                @if (selectedEntry != null)
+                {
+                    <div class="entry-detail">
+                        <div class="entry-detail-header">
+                            <h4>@selectedEntry.Title</h4>
+                            <button class="btn btn-primary btn-sm" @onclick="() => EditEntry(selectedEntry.Id)">
+                                🖉 Edit
+                            </button>
+                        </div>
+                        
+                        <div class="entry-mood-display">
+                            <span class="mood-badge @GetMoodClass(selectedEntry.PrimaryMoodCategory.ToString())">
+                                @GetMoodEmoji(selectedEntry.PrimaryMoodCategory.ToString()) @selectedEntry.PrimaryMood
+                            </span>
+                            @if (!string.IsNullOrEmpty(selectedEntry.SecondaryMood1))
+                            {
+                                <span class="mood-badge secondary">@selectedEntry.SecondaryMood1</span>
+                            }
+                            @if (!string.IsNullOrEmpty(selectedEntry.SecondaryMood2))
+                            {
+                                <span class="mood-badge secondary">@selectedEntry.SecondaryMood2</span>
+                            }
+                        </div>
+
+                        <div class="entry-content-preview">
+                            @selectedEntry.Content
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(selectedEntry.Tags))
+                        {
+                            <div class="entry-tags-display">
+                                @foreach (var tag in selectedEntry.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries))
+                                {
+                                    <span class="tag-small">@tag.Trim()</span>
+                                }
+                            </div>
+                        }
+
+                        <div class="entry-meta">
+                            <span>🗒️ @selectedEntry.WordCount words</span>
+                            <span>⏰ Updated: @selectedEntry.UpdatedAt.ToString("g")</span>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="no-entry-message">
+                        <p>No entry for this date</p>
+                        <button class="btn btn-primary" @onclick="() => CreateEntryForDate(selectedDate.Value)">
+                            📝 Create Entry
+                        </button>
+                    </div>
+                }
+            </div>
+        }
+
+        <!-- Legend -->
+        <div class="calendar-legend">
+            <h4>Mood Legend:</h4>
+            <div class="legend-items">
+                <div class="legend-item">
+                    <span class="legend-dot positive"></span>
+                    <span>Positive Mood</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot neutral"></span>
+                    <span>Neutral Mood</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot negative"></span>
+                    <span>Negative Mood</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot today"></span>
+                    <span>Today</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private DateTime currentDate = DateTime.Now;
+    private DateTime? selectedDate;
+    private List<DateTime> calendarDays = new();
+    private Dictionary<DateTime, JournalEntry> entriesByDate = new();
+    private JournalEntry? selectedEntry;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCalendar();
+    }
+
+    private async Task LoadCalendar()
+    {
+        calendarDays.Clear();
+        entriesByDate.Clear();
+
+        // Get first day of month
+        var firstDayOfMonth = new DateTime(currentDate.Year, currentDate.Month, 1);
+        var lastDayOfMonth = firstDayOfMonth.AddMonths(1).AddDays(-1);
+
+        // Calculate start date (include previous month days to fill first week)
+        var startDate = firstDayOfMonth.AddDays(-(int)firstDayOfMonth.DayOfWeek);
+        
+        // Calculate end date (include next month days to fill last week)
+        var endDate = lastDayOfMonth.AddDays(6 - (int)lastDayOfMonth.DayOfWeek);
+
+        // Generate calendar days
+        for (var date = startDate; date <= endDate; date = date.AddDays(1))
+        {
+            calendarDays.Add(date);
+        }
+
+        // Load entries for the month
+        var entries = await JournalService.FilterByDateRangeAsync(startDate, endDate);
+        entriesByDate = entries.ToDictionary(e => e.EntryDate.Date);
+    }
+
+    private async Task PreviousMonth()
+    {
+        currentDate = currentDate.AddMonths(-1);
+        selectedDate = null;
+        selectedEntry = null;
+        await LoadCalendar();
+    }
+
+    private async Task NextMonth()
+    {
+        currentDate = currentDate.AddMonths(1);
+        selectedDate = null;
+        selectedEntry = null;
+        await LoadCalendar();
+    }
+
+    private async Task SelectDate(DateTime date)
+    {
+        selectedDate = date;
+        if (entriesByDate.ContainsKey(date.Date))
+        {
+            selectedEntry = entriesByDate[date.Date];
+        }
+        else
+        {
+            selectedEntry = null;
+        }
+        await Task.CompletedTask;
+    }
+
+    private string GetDayClass(DateTime date)
+    {
+        var classes = new List<string>();
+        
+        if (date.Month != currentDate.Month)
+            classes.Add("other-month");
+        
+        if (date.Date == DateTime.Now.Date)
+            classes.Add("today");
+        
+        if (selectedDate.HasValue && date.Date == selectedDate.Value.Date)
+            classes.Add("selected");
+        
+        if (entriesByDate.ContainsKey(date.Date))
+            classes.Add("has-entry");
+        
+        return string.Join(" ", classes);
+    }
+
+    private string GetMoodIndicatorClass(string moodCategory)
+    {
+        return moodCategory.ToLower() switch
+        {
+            "positive" => "positive",
+            "neutral" => "neutral",
+            "negative" => "negative",
+            _ => ""
+        };
+    }
+
+    private string GetMoodClass(string moodCategory)
+    {
+        return $"mood-{moodCategory.ToLower()}";
+    }
+
+    private string GetMoodEmoji(string moodCategory)
+    {
+        return moodCategory.ToLower() switch
+        {
+            "positive" => "😄",
+            "neutral" => "🙂",
+            "negative" => "😟",
+            _ => "🙂"
+        };
+    }
+
+    private void EditEntry(int entryId)
+    {
+        Navigation.NavigateTo($"/edit-entry/{entryId}");
+    }
+
+    private void CreateEntryForDate(DateTime date)
+    {
+        // Store the date in session or pass as parameter
+        Navigation.NavigateTo($"/create-entry?date={date:yyyy-MM-dd}");
+    }
+}

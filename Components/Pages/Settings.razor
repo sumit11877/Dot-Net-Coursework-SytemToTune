@@ -1,0 +1,127 @@
+@page "/settings"
+@using JournalApp.Services
+@using JournalApp.Models
+@inject SettingsService SettingsService
+@inject NavigationManager Navigation
+
+<PageTitle>Settings - Journal App</PageTitle>
+
+<h1>⚙️ Settings</h1>
+
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="alert @(isSuccess ? "alert-success" : "alert-error")">
+        @message
+    </div>
+}
+
+<!-- Theme Settings -->
+<div class="section-card">
+    <h2>Theme</h2>
+    <div class="theme-selector">
+        <label>
+            <input type="radio" name="theme" value="Light" 
+                   checked="@(settings?.Theme == "Light")"
+                   @onchange="@(() => ChangeTheme("Light"))" />
+            <span>☀️ Light</span>
+        </label>
+        <label>
+            <input type="radio" name="theme" value="Dark" 
+                   checked="@(settings?.Theme == "Dark")"
+                   @onchange="@(() => ChangeTheme("Dark"))" />
+            <span>🌙 Dark</span>
+        </label>
+    </div>
+</div>
+
+<!-- Security Settings -->
+<div class="section-card">
+    <h2>Security</h2>
+    
+    @if (settings?.IsPasswordProtected == true)
+    {
+        <p>✅ Password protection is <strong>enabled</strong></p>
+        
+        <div class="password-section">
+            <h3>Change Password</h3>
+            <EditForm Model="@passwordModel" OnValidSubmit="ChangePassword">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+                
+                <div class="form-group">
+                    <label>Current Password:</label>
+                    <InputText type="password" @bind-Value="passwordModel.CurrentPassword" class="form-control" />
+                </div>
+                
+                <div class="form-group">
+                    <label>New Password:</label>
+                    <InputText type="password" @bind-Value="passwordModel.NewPassword" class="form-control" />
+                </div>
+                
+                <div class="form-group">
+                    <label>Confirm New Password:</label>
+                    <InputText type="password" @bind-Value="passwordModel.ConfirmPassword" class="form-control" />
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Change Password</button>
+            </EditForm>
+            
+            <button @onclick="RemovePassword" class="btn btn-danger mt-3">Remove Password Protection</button>
+        </div>
+    }
+    else
+    {
+        <p>❌ Password protection is <strong>disabled</strong></p>
+        
+        <div class="password-section">
+            <h3>Enable Password Protection</h3>
+            <EditForm Model="@passwordModel" OnValidSubmit="SetPassword">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+                
+                <div class="form-group">
+                    <label>Password:</label>
+                    <InputText type="password" @bind-Value="passwordModel.NewPassword" class="form-control" />
+                </div>
+                
+                <div class="form-group">
+                    <label>Confirm Password:</label>
+                    <InputText type="password" @bind-Value="passwordModel.ConfirmPassword" class="form-control" />
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Enable Password Protection</button>
+            </EditForm>
+        </div>
+    }
+</div>
+
+<!-- Export Settings -->
+<div class="section-card">
+    <h2>Export Data</h2>
+    <p>Export your journal entries to PDF</p>
+    
+    <div class="export-section">
+        <div class="form-group">
+            <label>From:</label>
+            <input type="date" @bind="exportStartDate" class="form-control" />
+        </div>
+        
+        <div class="form-group">
+            <label>To:</label>
+            <input type="date" @bind="exportEndDate" class="form-control" />
+        </div>
+        
+        <button @onclick="ExportToPdf" class="btn btn-success">📄 Export to PDF</button>
+    </div>
+</div>
+
+<!-- Pagination Settings -->
+<div class="section-card">
+    <h2>Display Preferences</h2>
+    
+    <div class="form-group">
+        <label>Entries per page:</label>
+        <InputNumber @bind-Value="entriesPerPage" class="form-control" min="5" max="50" />
+        <button @onclick="UpdatePagination" class="btn btn-primary mt-2">Save</button>
+    </div>
+</div>

@@ -1,0 +1,124 @@
+@page "/"
+@using JournalApp.Services
+@using JournalApp.Data
+@inject AnalyticsService AnalyticsService
+@inject JournalService JournalService
+@inject NavigationManager Navigation
+
+<PageTitle>Dashboard - Journal App</PageTitle>
+
+<div class="dashboard-header">
+    <h1>📊 Your Journal Dashboard</h1>
+    <p class="subtitle">Track your thoughts, moods, and journaling progress</p>
+</div>
+
+@if (isLoading)
+{
+    <div class="loading-container">
+        <div class="spinner"></div>
+        <p><em>Loading your dashboard...</em></p>
+    </div>
+}
+else if (analytics != null)
+{
+    <div class="dashboard-grid">
+        <!-- Quick Stats -->
+        <div class="stat-card total-entries">
+            <div class="stat-icon">📝</div>
+            <h3>Total Entries</h3>
+            <p class="stat-number">@analytics.TotalEntries</p>
+            <p class="stat-label">Journal Entries</p>
+        </div>
+
+        <div class="stat-card current-streak">
+            <div class="stat-icon">🔥</div>
+            <h3>Current Streak</h3>
+            <p class="stat-number">@analytics.CurrentStreak</p>
+            <p class="stat-label">Days in a Row</p>
+        </div>
+
+        <div class="stat-card longest-streak">
+            <div class="stat-icon">🏆</div>
+            <h3>Longest Streak</h3>
+            <p class="stat-number">@analytics.LongestStreak</p>
+            <p class="stat-label">Your Best Record</p>
+        </div>
+
+        <div class="stat-card average-words">
+            <div class="stat-icon">📊</div>
+            <h3>Average Words</h3>
+            <p class="stat-number">@analytics.AverageWordCount</p>
+            <p class="stat-label">Per Entry</p>
+        </div>
+    </div>
+
+    <!-- Mood Distribution -->
+    <div class="section-card">
+        <h2>Mood Distribution</h2>
+        <div class="mood-stats">
+            <div class="mood-item positive">
+                <span class="mood-icon">😊</span>
+                <span class="mood-label">Positive</span>
+                <span class="mood-percentage">@analytics.PositiveMoodPercentage%</span>
+                <span class="mood-count">(@analytics.PositiveMoodCount entries)</span>
+            </div>
+            <div class="mood-item neutral">
+                <span class="mood-icon">😐</span>
+                <span class="mood-label">Neutral</span>
+                <span class="mood-percentage">@analytics.NeutralMoodPercentage%</span>
+                <span class="mood-count">(@analytics.NeutralMoodCount entries)</span>
+            </div>
+            <div class="mood-item negative">
+                <span class="mood-icon">😔</span>
+                <span class="mood-label">Negative</span>
+                <span class="mood-percentage">@analytics.NegativeMoodPercentage%</span>
+                <span class="mood-count">(@analytics.NegativeMoodCount entries)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Most Frequent Mood -->
+    @if (!string.IsNullOrEmpty(analytics.MostFrequentMood))
+    {
+        <div class="section-card">
+            <h2>Most Frequent Mood</h2>
+            <p class="highlight">@analytics.MostFrequentMood (@analytics.MostFrequentMoodCount times)</p>
+        </div>
+    }
+
+    <!-- Top Tags -->
+    @if (analytics.TagUsageCount.Any())
+    {
+        <div class="section-card">
+            <h2>Top Tags</h2>
+            <div class="tag-list">
+                @foreach (var tag in analytics.TagUsageCount.Take(10))
+                {
+                    <span class="tag-badge">@tag.Key (@tag.Value)</span>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- Recent Entries -->
+    <div class="section-card">
+        <h2>Recent Entries</h2>
+        @if (recentEntries.Any())
+        {
+            <div class="recent-entries">
+                @foreach (var entry in recentEntries)
+                {
+                    <div class="entry-preview" @onclick="() => ViewEntry(entry.Id)">
+                        <h4>@entry.Title</h4>
+                        <p class="entry-date">@entry.EntryDate.ToString("MMM dd, yyyy")</p>
+                        <p class="entry-mood">@entry.PrimaryMood</p>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <p>No entries yet. <a href="/create-entry">Create your first entry!</a></p>
+        }
+    </div>
+}

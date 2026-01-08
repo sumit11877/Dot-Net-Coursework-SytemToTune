@@ -1,0 +1,103 @@
+@page "/create-entry"
+@page "/edit-entry/{EntryId:int}"
+@using JournalApp.Services
+@using JournalApp.Models
+@inject JournalService JournalService
+@inject NavigationManager Navigation
+
+<PageTitle>@(IsEditMode ? "Edit Entry" : "Create Entry") - Journal App</PageTitle>
+
+<h1>@(IsEditMode ? " Edit Entry" : " Create New Entry")</h1>
+
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="alert @(isSuccess ? "alert-success" : "alert-error")">
+        @message
+    </div>
+}
+
+<!-- EditForm with Data Validation - Following PDF concepts -->
+<EditForm Model="@entry" OnValidSubmit="HandleValidSubmit" OnInvalidSubmit="HandleInvalidSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="form-group">
+        <label for="title">Title *</label>
+        <InputText id="title" @bind-Value="entry.Title" class="form-control" placeholder="Enter entry title" />
+    </div>
+
+    <div class="form-group">
+        <label for="date">Date *</label>
+        <InputDate id="date" @bind-Value="entry.EntryDate" class="form-control" />
+    </div>
+
+    <div class="form-group">
+        <label for="content">Content *</label>
+        <InputTextArea id="content" @bind-Value="entry.Content" class="form-control" rows="10" 
+                       placeholder="Write your thoughts here..." />
+        <small>Word count: @CalculateWordCount(entry.Content)</small>
+    </div>
+
+    <!-- Primary Mood Selection -->
+    <div class="form-group">
+        <label for="primaryMood">Primary Mood *</label>
+        <InputSelect id="primaryMood" @bind-Value="entry.PrimaryMood" class="form-control" @onchange="OnPrimaryMoodChanged">
+            <option value="">-- Select a mood --</option>
+            @foreach (var mood in MoodDefinitions.GetAllMoods())
+            {
+                <option value="@mood">@mood</option>
+            }
+        </InputSelect>
+    </div>
+
+    <!-- Secondary Mood 1 -->
+    <div class="form-group">
+        <label for="secondaryMood1">Secondary Mood 1 (Optional)</label>
+        <InputSelect id="secondaryMood1" @bind-Value="secondaryMood1Temp" class="form-control" @onchange="OnSecondaryMood1Changed">
+            <option value="">-- None --</option>
+            @foreach (var mood in MoodDefinitions.GetAllMoods())
+            {
+                <option value="@mood">@mood</option>
+            }
+        </InputSelect>
+    </div>
+
+    <!-- Secondary Mood 2 -->
+    <div class="form-group">
+        <label for="secondaryMood2">Secondary Mood 2 (Optional)</label>
+        <InputSelect id="secondaryMood2" @bind-Value="secondaryMood2Temp" class="form-control" @onchange="OnSecondaryMood2Changed">
+            <option value="">-- None --</option>
+            @foreach (var mood in MoodDefinitions.GetAllMoods())
+            {
+                <option value="@mood">@mood</option>
+            }
+        </InputSelect>
+    </div>
+
+    <!-- Tags -->
+    <div class="form-group">
+        <label for="tags">Tags (comma-separated)</label>
+        <InputText id="tags" @bind-Value="entry.Tags" class="form-control" 
+                   placeholder="e.g., Work, Health, Travel" />
+        
+        <div class="tag-suggestions">
+            <strong>Suggested Tags:</strong>
+            @foreach (var tag in TagDefinitions.GetAllPreBuiltTags().Take(10))
+            {
+                <button type="button" class="tag-btn" @onclick="() => AddTag(tag)">+ @tag</button>
+            }
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">
+            @(IsEditMode ? "Update Entry" : "Save Entry")
+        </button>
+        <button type="button" class="btn btn-secondary" @onclick="Cancel">Cancel</button>
+        
+        @if (IsEditMode)
+        {
+            <button type="button" class="btn btn-danger" @onclick="DeleteEntry">Delete Entry</button>
+        }
+    </div>
+</EditForm>

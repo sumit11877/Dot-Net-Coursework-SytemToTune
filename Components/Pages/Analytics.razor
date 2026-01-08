@@ -1,0 +1,131 @@
+@page "/analytics"
+@using JournalApp.Services
+@using JournalApp.Data
+@inject AnalyticsService AnalyticsService
+
+<PageTitle>Analytics - Journal App</PageTitle>
+
+<h1>📊 Analytics & Insights</h1>
+
+<!-- Date Range Filter for Analytics -->
+<div class="analytics-filter">
+    <label>Analyze from:</label>
+    <input type="date" @bind="startDate" class="form-control" />
+    <label>to:</label>
+    <input type="date" @bind="endDate" class="form-control" />
+    <button @onclick="LoadAnalyticsAsync" class="btn btn-primary">Update Analytics</button>
+</div>
+
+@if (isLoading)
+{
+    <p><em>Loading analytics...</em></p>
+}
+else if (analytics != null)
+{
+    <!-- Summary Cards -->
+    <div class="analytics-summary">
+        <div class="stat-card">
+            <h3>Total Entries</h3>
+            <p class="stat-number">@analytics.TotalEntries</p>
+            <small>@analytics.FirstEntryDate?.ToString("MMM dd, yyyy") - @analytics.LastEntryDate?.ToString("MMM dd, yyyy")</small>
+        </div>
+
+        <div class="stat-card">
+            <h3>Current Streak</h3>
+            <p class="stat-number">@analytics.CurrentStreak 🔥</p>
+            <small>Keep it going!</small>
+        </div>
+
+        <div class="stat-card">
+            <h3>Longest Streak</h3>
+            <p class="stat-number">@analytics.LongestStreak days</p>
+            <small>Personal best</small>
+        </div>
+
+        <div class="stat-card">
+            <h3>Missed Days</h3>
+            <p class="stat-number">@analytics.MissedDays</p>
+            <small>Days without entries</small>
+        </div>
+    </div>
+
+    <!-- Mood Distribution -->
+    <div class="section-card">
+        <h2>Mood Distribution</h2>
+        <div class="mood-chart">
+            <div class="mood-bar positive" style="width: @analytics.PositiveMoodPercentage%">
+                <span>🤗 Positive: @analytics.PositiveMoodPercentage% (@analytics.PositiveMoodCount)</span>
+            </div>
+            <div class="mood-bar neutral" style="width: @analytics.NeutralMoodPercentage%">
+                <span>🤔 Neutral: @analytics.NeutralMoodPercentage% (@analytics.NeutralMoodCount)</span>
+            </div>
+            <div class="mood-bar negative" style="width: @analytics.NegativeMoodPercentage%">
+                <span>😌 Negative: @analytics.NegativeMoodPercentage% (@analytics.NegativeMoodCount)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Most Frequent Mood -->
+    @if (!string.IsNullOrEmpty(analytics.MostFrequentMood))
+    {
+        <div class="section-card">
+            <h2>Most Frequent Mood</h2>
+            <p class="highlight-stat">
+                <strong>@analytics.MostFrequentMood</strong> 
+                <span>appeared @analytics.MostFrequentMoodCount times</span>
+            </p>
+        </div>
+    }
+
+    <!-- Word Count Trends -->
+    <div class="section-card">
+        <h2>Writing Statistics</h2>
+        <div class="word-stats">
+            <div class="word-stat">
+                <h3>Total Words</h3>
+                <p>@analytics.TotalWordCount</p>
+            </div>
+            <div class="word-stat">
+                <h3>Average per Entry</h3>
+                <p>@analytics.AverageWordCount</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Tags -->
+    @if (analytics.TagUsageCount.Any())
+    {
+        <div class="section-card">
+            <h2>Most Used Tags</h2>
+            <div class="tag-analytics">
+                @foreach (var tag in analytics.TagUsageCount.Take(15))
+                {
+                    var percentage = analytics.TagPercentages.ContainsKey(tag.Key) 
+                        ? analytics.TagPercentages[tag.Key] 
+                        : 0;
+                    
+                    <div class="tag-stat">
+                        <span class="tag-name">@tag.Key</span>
+                        <div class="tag-bar-container">
+                            <div class="tag-bar" style="width: @percentage%"></div>
+                        </div>
+                        <span class="tag-count">@tag.Value (@percentage%)</span>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="section-card">
+            <h2>Tag Breakdown</h2>
+            <div class="tag-cloud">
+                @foreach (var tag in analytics.TagUsageCount.Take(30))
+                {
+                    var fontSize = Math.Min(12 + (tag.Value * 2), 32);
+                    <span class="cloud-tag" style="font-size: @(fontSize)px">
+                        @tag.Key (@tag.Value)
+                    </span>
+                }
+            </div>
+        </div>
+    }
+}

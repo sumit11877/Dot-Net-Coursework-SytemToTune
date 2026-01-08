@@ -1,0 +1,128 @@
+@page "/entries"
+@using JournalApp.Services
+@using JournalApp.Models
+@inject JournalService JournalService
+@inject NavigationManager Navigation
+
+<PageTitle>My Entries - Journal App</PageTitle>
+
+<h1>📔 My Journal Entries</h1>
+
+<!-- Search and Filter Section -->
+<div class="search-filter-section">
+    <div class="search-box">
+        <input type="text" @bind="searchTerm" @bind:event="oninput" 
+               placeholder="Search by title or content..." class="form-control" />
+        <button @onclick="SearchEntries" class="btn btn-primary">Search</button>
+    </div>
+
+    <div class="filter-section">
+        <h3>Filters</h3>
+        
+        <!-- Date Range Filter -->
+        <div class="filter-group">
+            <label>Date Range:</label>
+            <input type="date" @bind="filterStartDate" class="form-control" />
+            <span> to </span>
+            <input type="date" @bind="filterEndDate" class="form-control" />
+            <button @onclick="ApplyDateFilter" class="btn btn-secondary">Apply</button>
+        </div>
+
+        <!-- Mood Filter -->
+        <div class="filter-group">
+            <label>Mood:</label>
+            <select @bind="selectedMood" class="form-control">
+                <option value="">-- All Moods --</option>
+                @foreach (var mood in MoodDefinitions.GetAllMoods())
+                {
+                    <option value="@mood">@mood</option>
+                }
+            </select>
+            <button @onclick="ApplyMoodFilter" class="btn btn-secondary">Apply</button>
+        </div>
+
+        <!-- Tag Filter -->
+        <div class="filter-group">
+            <label>Tag:</label>
+            <select @bind="selectedTag" class="form-control">
+                <option value="">-- All Tags --</option>
+                @foreach (var tag in TagDefinitions.GetAllPreBuiltTags())
+                {
+                    <option value="@tag">@tag</option>
+                }
+            </select>
+            <button @onclick="ApplyTagFilter" class="btn btn-secondary">Apply</button>
+        </div>
+
+        <button @onclick="ClearFilters" class="btn btn-warning">Clear All Filters</button>
+    </div>
+</div>
+
+<!-- Entries List -->
+@if (isLoading)
+{
+    <p><em>Loading entries...</em></p>
+}
+else if (entries.Any())
+{
+    <div class="entries-list">
+        @foreach (var entry in entries)
+        {
+            <div class="entry-card" @onclick="() => ViewEntry(entry.Id)">
+                <div class="entry-header">
+                    <h3>@entry.Title</h3>
+                    <span class="entry-date">@entry.EntryDate.ToString("MMM dd, yyyy")</span>
+                </div>
+                
+                <div class="entry-mood">
+                    <span class="mood-badge @GetMoodClass(entry.PrimaryMoodCategory)">
+                        @GetMoodEmoji(entry.PrimaryMoodCategory) @entry.PrimaryMood
+                    </span>
+                    @if (!string.IsNullOrEmpty(entry.SecondaryMood1))
+                    {
+                        <span class="mood-badge secondary">@entry.SecondaryMood1</span>
+                    }
+                    @if (!string.IsNullOrEmpty(entry.SecondaryMood2))
+                    {
+                        <span class="mood-badge secondary">@entry.SecondaryMood2</span>
+                    }
+                </div>
+
+                <p class="entry-preview">@GetPreview(entry.Content)</p>
+
+                @if (!string.IsNullOrEmpty(entry.Tags))
+                {
+                    <div class="entry-tags">
+                        @foreach (var tag in entry.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries))
+                        {
+                            <span class="tag-small">@tag.Trim()</span>
+                        }
+                    </div>
+                }
+
+                <div class="entry-footer">
+                    <span>📝 @entry.WordCount words</span>
+                    <span>🕒 Updated: @entry.UpdatedAt.ToString("g")</span>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination">
+        <button @onclick="PreviousPage" disabled="@(currentPage == 1)" class="btn btn-secondary">
+            Previous
+        </button>
+        <span>Page @currentPage of @totalPages</span>
+        <button @onclick="NextPage" disabled="@(currentPage >= totalPages)" class="btn btn-secondary">
+            Next
+        </button>
+    </div>
+}
+else
+{
+    <div class="no-entries">
+        <p>No entries found.</p>
+        <a href="/create-entry" class="btn btn-primary">Create Your First Entry</a>
+    </div>
+}
